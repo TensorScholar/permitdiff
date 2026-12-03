@@ -51,18 +51,19 @@ def _release_changelog(version: str = _RELEASE_VERSION, released: str = _RELEASE
     return f"# Changelog\n\n## [{version}] - {released}\n\n- release\n"
 
 
-def test_current_development_metadata_is_coherent() -> None:
+def test_release_metadata_uses_one_version() -> None:
     citation = yaml.safe_load((ROOT / "CITATION.cff").read_text(encoding="utf-8"))
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
 
-    released_version = validate_development_metadata(ROOT)
+    assert citation["version"] == __version__
+    assert f"## [{__version__}]" in changelog
 
-    assert ".dev" in __version__
-    assert released_version == str(citation["version"])
-    assert "## [Unreleased]" in changelog
-    assert f"## [{__version__}] - " not in changelog
-    assert released_version != __version__
-    assert validate_source_metadata(ROOT) == "development"
+
+def test_current_release_metadata_is_coherent() -> None:
+    citation = yaml.safe_load((ROOT / "CITATION.cff").read_text(encoding="utf-8"))
+    release_date = validate_release_metadata(f"v{__version__}", ROOT)
+
+    assert release_date.isoformat() == str(citation["date-released"])
 
 
 def test_release_metadata_accepts_coherent_release(tmp_path: Path) -> None:
