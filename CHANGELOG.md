@@ -2,7 +2,7 @@
 
 All notable changes are documented here. Semantic Versioning begins when the `v1` schema stabilizes.
 
-## [0.1.0rc3] - 2026-12-04
+## [0.1.0rc3] - 2026-12-03
 
 ### Added
 
