@@ -25,7 +25,7 @@ env:
 
 jobs:
   capture:
-    runs-on: [self-hosted, macOS, ARM64, permitdiff]
+    runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
       - name: Checkout exact discovery branch
@@ -33,6 +33,9 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
       - name: Verify runner toolchain and frozen base
         run: |
