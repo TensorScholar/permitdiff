@@ -96,4 +96,4 @@ Run `permitdiff COMMAND --help` for full options.
 
 Static analysis over-approximates declared authority, first-match rule hits do not prove corpus completeness, and the Claude Code adapter models a documented preapproval subset only (plugins, managed/user overrides, hooks, and WebFetch network/sandbox effects remain outside its scope). See [limitations](docs/limitations.md) and [validation evidence](validation/README.md) for current empirical boundaries.
 
-Part of the [TensorScholar](https://github.com/TensorScholar) stack. Licensed under [Apache-2.0](LICENSE).
+Licensed under [Apache-2.0](LICENSE).
