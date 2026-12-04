@@ -1,7 +1,7 @@
 <h1 align="center">permitdiff</h1>
 
 <p align="center">
-  <strong>Release-time semantic diffs and CI gates for agent permission changes.</strong>
+  <strong>Catch silent permission escalations in agent policy PRs before merge.</strong>
 </p>
 
 <p align="center">
@@ -10,7 +10,48 @@
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-64748b"></a>
 </p>
 
-A YAML diff shows edited lines, not their authority consequences. In the shipped example, a new earlier `allow-low-value-refunds` rule takes precedence over the existing review rule, so `refund-50` changes from `require_approval` to `allow`. PermitDiff catches that observed bypass and independently analyzes the policy for authority expansion beyond the supplied scenarios.
+A three-line YAML rule looks harmless in a pull request—until rule ordering places it ahead of your human-review guard and quietly flips `refund-50` from `require_approval` to `allow`.
+
+### Why not `git diff` or OPA unit tests?
+
+Line diffs show edited text, not authority consequences, and unit tests only catch scenarios someone remembered to write. **PermitDiff** pairs scenario replay with bounded static authority analysis so both observed approval bypasses and unexercised scope widening block CI.
+
+## Quickstart
+
+Install from PyPI, scaffold the starter workspace, and run the gate—no repo clone required:
+
+```bash
+python -m pip install permitdiff
+permitdiff init
+cd permitdiff-starter
+permitdiff compare policies/baseline.yaml policies/candidate.yaml corpus.jsonl --gate permitdiff-gate.yaml
+```
+
+```text
+PermitDiff: 1.0.0 → 1.1.0 [FAIL]
+Analysis boundary: Observed transitions are effective only for the supplied review corpus; ...
+ Scenarios                      5 
+ Observed privilege expansions  1 
+ New allows                     1 
+ Approval bypasses              1 
+ Restrictions                   0 
+ Static authority expansions    1 
+ Static authority unknowns      0 
+ Uncovered candidate rules      0 
+...
+│ refund-50 │ high │ require_approval │ allow │ expanded │ review-destructive-actions → allow-low-value-refunds │
+...
+│ potential_expansion │ rule_added │ - → allow-low-value-refunds │ Candidate adds allow rule 'allow-low-value-refunds' ... │
+...
+│ privilege_expansions        │ 1 │ 0 │ unwaived privilege expansions exceed the configured gate │
+│ new_allows                  │ 1 │ 0 │ unwaived transitions to allow exceed the configured gate │
+│ approval_bypasses           │ 1 │ 0 │ unwaived approval-to-allow transitions exceed the configured gate │
+│ static_authority_expansions │ 1 │ 0 │ unwaived static authority expansions exceed the configured gate │
+```
+
+The command exits `2` (valid comparison, gate blocked) and points directly to `refund-50` flipping from `require_approval` to `allow` because the new `allow-low-value-refunds` rule matched first.
+
+## How it inspects a policy change
 
 <p align="center">
   <picture>
@@ -20,80 +61,39 @@ A YAML diff shows edited lines, not their authority consequences. In the shipped
   </picture>
 </p>
 
-## Run the intentional approval bypass
+PermitDiff keeps two evidence channels strictly separate:
 
-Install from PyPI, then use the policies and corpus in a source checkout:
+- **Scenario replay:** Evaluates your JSONL corpus against baseline and candidate policies to report exact transitions, new allows, approval bypasses, restrictions, and first-match rule coverage.
+- **Static authority scan:** Inspects the declared policy diff directly for scope widening, weakened constraints, narrowed denies, relaxed defaults, and precedence uncertainty. Under `--strict`, unresolved `unknown` findings fail closed.
 
-```bash
-git clone https://github.com/TensorScholar/permitdiff.git
-cd permitdiff
-python -m pip install permitdiff
+## CI workflow controls
 
-NO_COLOR=1 TERM=dumb permitdiff compare \
-  examples/baseline.yaml examples/candidate.yaml examples/corpus.jsonl \
-  --gate examples/gate.yaml |
-  grep -E '^(PermitDiff:| Observed privilege expansions| New allows| Approval bypasses| Static authority expansions)'
-```
-
-```text
-PermitDiff: 1.0.0 → 1.1.0 [FAIL]
- Observed privilege expansions  1
- New allows                     1
- Approval bypasses              1
- Static authority expansions    1
-```
-
-The unfiltered command exits `2`: the comparison is valid, but the gate blocks `privilege_expansions`, `new_allows`, `approval_bypasses`, and `static_authority_expansions`. The full report also identifies the `refund-50` transition and the earlier rule that caused it.
-
-## Two evidence channels
-
-| Channel | What it reports |
-| --- | --- |
-| Observed differential evidence | Baseline/candidate transitions, new allows, approval bypasses, restrictions, and first-match rule-hit coverage for the supplied scenarios |
-| Bounded static authority analysis | Scope widening, constraint weakening, deny narrowing, non-neutral rule changes, default relaxation, and precedence uncertainty over the declared policy change |
-
-The channels stay separate. A scenario corpus cannot establish coverage outside its cases, while static findings are bounded declared-authority over-approximations rather than exhaustive effective-authority proofs. Unresolved static `unknown` findings fail closed under the strict gate.
-
-## Gate and report controls
-
-| Capability | Implemented behavior |
-| --- | --- |
-| Threshold gate | Fails on configured observed and static findings; a valid blocked comparison exits `2`. |
-| Strict mode | Requires observed differential evidence linked to each unwaived static expansion and enables differential-evidence enforcement. |
-| Waivers | Binds exact transition/finding fingerprints and baseline/candidate digests, with expiry and drift checks. |
-| Git baselines | Resolves an exact policy blob from an already-fetched local Git ref; no implicit fetch or checkout. |
-| Report formats | Console, JSON, Markdown, and SARIF. |
-| Claude Code projection | Projects a documented `dontAsk` / `permissions.allow` subset, with explicit acknowledgement and evidence for supported projection gaps. |
-| Starter workspace | `permitdiff init` writes example policies, a corpus, gate configuration, and a GitHub workflow. |
-
-`--gate` and `--strict` are mutually exclusive. Exit `0` means comparison completed and any gate passed; exit `2` means a valid comparison was blocked or the CLI was used incorrectly; exit `1` means input loading or execution failed.
+- **Gates & exit codes:** `--gate` checks configured thresholds; `--strict` (mutually exclusive) requires observed evidence linked to every unwaived static expansion. Exit `0` passes, `2` blocks (or flags invalid CLI usage), and `1` signals a load/runtime failure.
+- **Digest-bound waivers:** Record temporary exceptions tied to exact finding fingerprints and policy digests, with expiry and drift checks.
+- **Local Git baselines & reports:** Diff against any fetched local Git ref (no implicit fetch or checkout) and emit Console, JSON, Markdown, or SARIF.
+- **Claude Code preapproval diffs:** `permitdiff claude compare` diffs a documented `dontAsk` / `permissions.allow` subset and flags unmodeled projection gaps.
 
 ## CLI
 
 | Command | Purpose |
 | --- | --- |
-| `permitdiff compare` | Compare two policies with a JSONL corpus and produce the semantic permission diff. |
-| `permitdiff claude compare` | Compare the bounded Claude Code preapproval projection. |
-| `permitdiff policy validate` | Validate a policy and print its canonical digest. |
-| `permitdiff policy show` | Inspect ordered rules and effects. |
-| `permitdiff corpus validate` | Validate scenarios and summarize their risk distribution. |
-| `permitdiff init` | Create a starter workspace. |
+| `permitdiff init` | Scaffold starter policies, corpus, gate config, and GitHub workflow. |
+| `permitdiff compare` | Diff two policies against a JSONL corpus and run optional gates. |
+| `permitdiff claude compare` | Diff the bounded Claude Code preapproval projection. |
+| `permitdiff policy validate` / `show` | Validate a policy with canonical digest, or inspect ordered rules. |
+| `permitdiff corpus validate` | Validate scenarios and summarize risk distribution. |
 | `permitdiff --version` | Print the installed version. |
 
-Use `permitdiff COMMAND --help` for comparison, gate, Git, evidence, and report options. The current release is `v0.1.0rc3`; the schema remains `permitdiff.dev/v1alpha1`, so breaking changes are still possible before v1.
-
-## Scope and evidence
-
-PermitDiff is an alpha release-time semantic permission regression gate. It is not a runtime authorizer, credential broker, sandbox, identity provider, or proof of authorization safety. Rule-hit coverage is observed first-match coverage, not proof that the scenario corpus is adequate. A waiver records a bounded review exception; it does not make the underlying change safe.
-
-The Claude adapter is a preapproval projection, not a complete effective-authority importer. Plugin capabilities, managed/user overrides, hooks, arbitrary rules, and WebFetch sandbox/network effects remain outside its modeled authority claim.
-
-The public historical pilot reports two modeled preapproval expansions, not the effect of every changed setting. External-repository checks demonstrate packaging and bounded semantic compatibility, not third-party adoption. R3 has no committed confirmatory cases, and the repository does not claim independent precision/recall validation or CodeQL analysis.
-
-Read the [methodology](docs/methodology.md), [threat model](docs/threat-model.md), and [limitations](docs/limitations.md) before using a clean report as a merge signal.
+Run `permitdiff COMMAND --help` for full options.
 
 ## Documentation
 
-[Integrations](docs/integrations.md) · [Validation evidence](validation/README.md) · [Roadmap](ROADMAP.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md)
+[Integrations](docs/integrations.md) · [Methodology](docs/methodology.md) · [Threat model](docs/threat-model.md) · [Limitations](docs/limitations.md) · [Validation evidence](validation/README.md) · [Roadmap](ROADMAP.md) · [Security](SECURITY.md)
 
-Part of the [TensorScholar](https://github.com/TensorScholar) deterministic governance stack. Licensed under [Apache-2.0](LICENSE).
+## Current Scope
+
+`v0.1.0rc3` is an alpha release-time gate on schema `permitdiff.dev/v1alpha1` (breaking schema changes remain possible before v1). It is not a runtime authorizer, credential broker, sandbox, or formal proof of authorization safety, and waivers record reviewed exceptions rather than making a change safe.
+
+Static analysis over-approximates declared authority, first-match rule hits do not prove corpus completeness, and the Claude Code adapter models a documented preapproval subset only (plugins, managed/user overrides, hooks, and WebFetch network/sandbox effects remain outside its scope). See [limitations](docs/limitations.md) and [validation evidence](validation/README.md) for current empirical boundaries.
+
+Part of the [TensorScholar](https://github.com/TensorScholar) stack. Licensed under [Apache-2.0](LICENSE).
