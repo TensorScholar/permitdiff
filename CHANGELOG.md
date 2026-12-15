@@ -64,4 +64,4 @@ All notable changes are documented here. Semantic Versioning begins when the `v1
 
 ### Corrected
 
-- correction recorded 2026-12-16: this entry listed CodeQL among the release workflows, but no CodeQL workflow has ever existed in this repository; the standing gates are dependency audit and OpenSSF Scorecard.
+- correction recorded 2026-12-16: this entry listed CodeQL among the release workflows. No standalone CodeQL workflow file has ever existed in this repository; a `codeql` job did run inside `.github/workflows/security.yml` from 2026-07-27 until its removal there on 2026-09-10. The standing gates are dependency audit and OpenSSF Scorecard.
