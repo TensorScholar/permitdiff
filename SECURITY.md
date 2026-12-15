@@ -4,14 +4,14 @@
 
 | Version | Security fixes |
 |---|---|
-| `0.1.0rc1` | Yes |
+| `0.1.0rc3` | Yes |
 | Older snapshots | No |
 
 ## Report privately
 
 Do not disclose suspected vulnerabilities in a public issue. Use GitHub private vulnerability reporting for `TensorScholar/permitdiff` and include the affected version, reproduction, impact, and proposed mitigation when available.
 
-A complete report will be acknowledged within five business days. Disclosure is coordinated after a fix or effective mitigation is available.
+There is no response-time SLA. Disclosure is coordinated after a fix or effective mitigation is available.
 
 ## Security boundary
 

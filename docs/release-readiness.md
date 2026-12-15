@@ -4,7 +4,7 @@ A release is publishable only when all checks below are evidenced—not merely c
 
 - CI passes on Python 3.11–3.14.
 - Ruff, strict mypy, schema drift, tests, and clean-wheel smoke tests pass.
-- Dependency audit, CodeQL, and OpenSSF Scorecard have no unresolved release blockers.
+- Dependency audit and OpenSSF Scorecard have no unresolved release blockers.
 - The canonical release tag, package version, changelog entry, and citation metadata match exactly.
 - The release metadata contract is rehearsed in ordinary CI before any tag is created.
 - Wheel and sdist pass metadata validation.

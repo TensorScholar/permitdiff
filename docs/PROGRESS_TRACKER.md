@@ -1,20 +1,22 @@
 # PermitDiff Progress Tracker
 
+Snapshot as of 2026-12-16: the values below are a point-in-time record from the R3 hardening cycle (pre-0.1.0rc3) and are not live repository state.
+
 ## Project Phase
 
 R2 complete — strict-profile integrity and evidence-boundary hardening are merged and engineering verified.
 
 Current focus: R3 external-validation breadth and benchmark protocol.
 
-## Main SHA
+## Main SHA (at snapshot)
 
 `5fa1ed949a71637d6a25466d80d84d62e87a9e4e`
 
-## Current Branch
+## Branch (at snapshot)
 
 `docs/add-progress-tracker`
 
-## Current PR
+## PR (at snapshot)
 
 `#41` — Add canonical progress tracker.
 

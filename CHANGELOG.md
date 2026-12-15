@@ -61,3 +61,7 @@ All notable changes are documented here. Semantic Versioning begins when the `v1
 - release evidence distinguishes observed scenario transitions from conservative policy-level authority findings;
 - strict gates fail closed on unsupported or ambiguous static containment unless the exact finding is explicitly waived;
 - canonical input validation rejects non-serializable JSON values in action arguments and dynamic action context before evidence hashing.
+
+### Corrected
+
+- correction recorded 2026-12-16: this entry listed CodeQL among the release workflows, but no CodeQL workflow has ever existed in this repository; the standing gates are dependency audit and OpenSSF Scorecard.
